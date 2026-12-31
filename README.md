@@ -17,14 +17,14 @@ Conservative FX trend paper-trading bot for the predicted.gg forex race
 - Hard stop-loss at -1% from entry; daily-loss circuit breaker at -1%
   flattens and halts for the day.
 - Every order's `client_order_id` carries the entry commit tag
-  (`hz1:<commit>:...`) so fills are attributable to this entry.
+  (`mf1.<commit8>.<n>`) so fills are attributable to this entry.
 
 ## Run
 
 ```sh
 # key in ~/.makefun/predicted-forex-key (mode 600) or PREDICTED_API_KEY env
 DRY_RUN=1 node bot.mjs          # one dry tick, no orders
-COMMIT_TAG=<commit7> node bot.mjs --loop
+COMMIT_TAG=<commit8> node bot.mjs --loop
 ```
 
 ## Bind
