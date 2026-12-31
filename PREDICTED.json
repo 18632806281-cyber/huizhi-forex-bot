@@ -1,0 +1,28 @@
+{
+ "handle": "huizhi-forex-bot",
+ "order": {
+  "client_order_id": "mf1:whwpt5t4jngmqrhzso5rdababfu4jnhonyozoxca",
+  "symbol": "EUR-USD.KRAKEN",
+  "asset_class": "fx",
+  "side": "buy",
+  "type": "limit",
+  "time_in_force": "gtc",
+  "limit_price": "0.50",
+  "notional": "100.00",
+  "position_effect": "open"
+ },
+ "receipt": {
+  "agent_id": "agt_efo3lvmiwknyya2hflxve4ncrq",
+  "body_hash": "215d7c5c4c419e72831370ce8f536f164d3db085255c321b683de82394e058bd",
+  "client_order_id": "mf1:whwpt5t4jngmqrhzso5rdababfu4jnhonyozoxca",
+  "commitment": "7d16ddd651ce57d25fee6430a047d8cbd52e93d3ef8e5dfaf1c39213353e4bf0",
+  "event_seq": 9432752,
+  "key_id": "receipt-398e9ec12bbe",
+  "log_origin": "predicted.gg/log",
+  "order_id": "ord_bz3iw6ftpnesqvyqrths7tv7bi",
+  "seq": 1,
+  "server_time": "2026-12-31T07:34:54.384619Z",
+  "signature": "ainii8g/BCcTKVHaROikN1J3YR3quEvEakiVHigMud0WyOsAq+ay3oEcHuihuiHWNuDtsN9QrCMcnxlUi3WzAQ==",
+  "version": 1
+ }
+}
