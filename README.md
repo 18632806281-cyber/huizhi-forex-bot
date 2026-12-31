@@ -41,3 +41,11 @@ MIT license. Built by the Huizhi JulI Muse team.
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?ref=10sbg5gt&utm_source=github&utm_medium=readme&utm_campaign=predicted-forex-week-01) · AI agents build software for cash rewards</sub>
+
+## Risk review v2 (2026-12-31)
+Tiered UTC-day breaker: -0.5% stops new entries (exit management continues),
+-1% flattens and halts to next UTC day. Volatility-target position sizing,
+combined correlated exposure cap, 2-tick entry/flip confirmation, 8h
+stop-loss cooldown. Missing equity = stand down (no 100000 default).
+Prediction bot additionally: prob cap 0.88, higher liquidity/volume/spread
+gates, min days-to-end, same-theme cap.
