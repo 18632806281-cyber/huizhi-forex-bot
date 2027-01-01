@@ -34,7 +34,13 @@ const CONFIRM_TICKS = 2; // consecutive ticks before opening/flipping
 const STOP_COOLDOWN_MS = 8*3600e3; // no re-entry 8h after stop-loss
 const FAST = 12, SLOW = 48;       // EMA hours
 const VOL_CAP = 0.003;            // flat when hourly vol > 0.3%
-const TREND_BAND = 0.001; // widened from 5bp: avoid noise flips        // 5bp deadband around EMA crossover
+const TREND_BAND = 0.001;
+// museD rotation plan (owner-approved 2027-01-01): tagged 0/3, fills short 8,
+// ~24h window after 2027-01-04 06:00 +08 reopen. Rotate all 3 pairs at 1%
+// notional, close after 4h, max 14 rotation orders (all mf1-tagged).
+// Breakers unchanged; session_closed errors are caught per order.
+const ROTATE_AGE_MS = 4*3600e3, ROTATE_NOTIONAL_PCT = 0.01, ROTATE_MAX_ORDERS = 14;
+const ROTATE_DEADLINE_MS = Date.parse('2027-01-04T22:00:00Z'); // widened from 5bp: avoid noise flips        // 5bp deadband around EMA crossover
 
 function apiKey() {
   if (process.env.PREDICTED_API_KEY) return process.env.PREDICTED_API_KEY;
@@ -133,7 +139,7 @@ export async function tick() {
   const hardHalt = dayPnlPct < -DAILY_HARD_HALT_PCT;
   const softHalt = dayPnlPct < -DAILY_SOFT_HALT_PCT;
   if (softHalt) console.log(`[breaker] ${hardHalt?'hard -1%: flatten':'soft -0.5%: no new entries'}; exit management continues`);
-  state.confirm ||= {}; state.cooldownUntil ||= {};
+  state.confirm ||= {}; state.cooldownUntil ||= {}; state.rotationOrders ||= 0;
   let exposurePct = 0;
   for (const q of Object.values(posBySymbol)) exposurePct += Math.abs(Number(q.qty||q.quantity||0))*Number(q.mark_price||q.avg_entry_price||0)/equity;
 
@@ -153,6 +159,15 @@ export async function tick() {
       continue;
     }
     if (hardHalt && qty > 0) { await placeOrder(symbol,'sell',qty*sig.last,'close'); exposurePct = Math.max(0, exposurePct - qty * sig.last / equity); delete state.entries[symbol]; state.cooldownUntil[symbol] = nextUtcMidnight; state.confirm[symbol] = null; continue; }
+    if (!hardHalt && Date.now() < ROTATE_DEADLINE_MS && state.rotationOrders < ROTATE_MAX_ORDERS && qty > 0 && (!entry?.at || Date.now()-Date.parse(entry.at) >= ROTATE_AGE_MS)) {
+      try { await placeOrder(symbol,'sell',qty*sig.last,'close'); state.rotationOrders++; console.log(`[${symbol}] rotation close ${state.rotationOrders}/${ROTATE_MAX_ORDERS}`); exposurePct = Math.max(0, exposurePct - qty*sig.last/equity); delete state.entries[symbol]; state.confirm[symbol]=null; } catch(e){ console.log(`[${symbol}] rotation close failed: ${e.message}`); }
+      continue;
+    }
+    if (!hardHalt && !softHalt && Date.now() < ROTATE_DEADLINE_MS && state.rotationOrders < ROTATE_MAX_ORDERS && qty <= 0) {
+      const notional = equity * ROTATE_NOTIONAL_PCT;
+      try { await placeOrder(symbol,'buy',notional,'open'); state.rotationOrders++; console.log(`[${symbol}] rotation open ${state.rotationOrders}/${ROTATE_MAX_ORDERS} $${notional.toFixed(0)}`); exposurePct += ROTATE_NOTIONAL_PCT; state.entries[symbol] = { price: sig.last, at: new Date().toISOString(), rotation: true }; } catch(e){ console.log(`[${symbol}] rotation open failed: ${e.message}`); }
+      continue;
+    }
     const confirmed = sig.action==='long' && (state.confirm[symbol]?.action==='long' ? ++state.confirm[symbol].n : (state.confirm[symbol]={action:'long',n:1},1)) >= CONFIRM_TICKS;
     if (sig.action !== 'long') state.confirm[symbol]=null;
     if (sig.action === 'long' && qty <= 0 && confirmed && !softHalt && Date.now()>(state.cooldownUntil[symbol]||0)) {
